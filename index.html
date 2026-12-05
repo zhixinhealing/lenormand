@@ -141,6 +141,13 @@ ul.cn{margin:2px 0;padding-left:18px}ul.cn li{margin:3px 0}
 .lc .cap{position:absolute;left:0;right:0;bottom:0;z-index:2;background:rgba(251,246,238,.92);font-size:10px;line-height:1.5;color:var(--ink);text-align:center}
 .lc.big .cap{font-size:13px}
 .lc:has(.lci) .nd{display:none}
+.step{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f1e8dc;border-radius:12px;padding:4px;margin:8px 0}
+.step button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--sub);border-radius:9px;padding:8px 4px;cursor:pointer}
+.step button[aria-pressed="true"]{background:var(--card);color:var(--accent);font-weight:500;box-shadow:0 1px 3px rgba(60,40,30,.12)}
+#dToast{position:fixed;right:16px;bottom:18px;z-index:30;background:var(--card);color:var(--accent2);border:1px solid var(--accent2);border-radius:20px;padding:6px 14px;font-size:14px;box-shadow:0 2px 8px rgba(60,40,30,.15);opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}
+#dToast.on{opacity:1;transform:none}
+#dEd .msg.dsv{color:var(--accent2)}
+@media (min-width:900px){main:has(#diary.on){max-width:1180px}body:has(#diary.on) nav{max-width:1180px}#diary.on{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 16px;align-items:start}#diary.on>.box:first-child{grid-column:1/-1}#dRest{position:sticky;top:120px}}
 .mkrow{background:var(--accent);color:#fff;border-radius:10px;padding:7px 12px;margin:8px 0;font-size:15px}
 .mkrow b{font-weight:500;font-size:12px;margin-right:8px;opacity:.85}
 .mkt td:first-child{color:var(--sub);width:28px}.mkt td{white-space:normal}
@@ -617,6 +624,7 @@ function dKw(n){return n?`<span class="hint">（${C[n-1][5].join("、")}）</spa
 function dEditor(){
  const d=DD,saved=!!DMAP[d.date],full=d.diary&&d.cards.every(c=>c.c);
  const collapsed=DMORN===false||(DMORN===null&&saved&&full);
+ const stepBar=`<div class="step"><button type="button" data-step="am" aria-pressed="${!collapsed}">☀️ 早上抽牌</button><button type="button" data-step="pm" aria-pressed="${collapsed}">🌙 晚上復盤</button></div>`;
  const allRow=`<div class="lrow"><div>${lc(d.diary)}<span class="pl">日記牌</span></div>${d.cards.map(c=>`<div>${lc(c.c)}<span class="pl">${q(c.p)}</span></div>`).join("")}</div>`;
  let morning;
  if(collapsed){
@@ -624,7 +632,7 @@ function dEditor(){
   morning=`<div class="box"><div class="dmh"><h3>☀️ 早上的牌</h3><button class="btn ghost" id="dmopen">編輯早上</button></div>${allRow}
   ${d.sentence?`<p><b>讀成一句話：</b>${q(d.sentence)}</p>`:""}${means?`<ul>${means}</ul>`:""}</div>`;
  }else{
-  morning=`<div class="box"><div class="dmh"><h3>🌙 早上・日記牌</h3>${saved&&full?'<button class="btn ghost" id="dmclose">收合早上</button>':""}</div>
+  morning=`<div class="box"><div class="dmh"><h3>🌙 早上・日記牌</h3></div>
   <p class="hint">一早睡醒、還沒做任何事，直接翻的那一張：今天的主題。</p>
   <div style="display:flex;gap:12px;align-items:center">${lc(d.diary,"big")}<div style="flex:1">
   <label class="fl">抽到的牌<select id="dcard">${cOpts(d.diary)}</select></label>
@@ -640,8 +648,8 @@ function dEditor(){
   ${dTa("sentence","把這幾張讀成一句話",2,"例：騎士＋魚＋太陽 → 很快會有和金錢有關的好消息")}
   <p class="dgrp">我認為每張牌的意思（幾個關鍵字也可以）</p>
   ${d.cards.map((c,i)=>dIn("in_"+i,`${q(c.p)}・${cName(c.c)||"未選"}`,c.c?C[c.c-1][5].join("、"):"")).join("")}
-  <div class="btns"><button class="btn ghost" id="dquick">✓ 今天只記牌，先儲存</button></div><p class="msg" id="dqmsg"></p>
-  </div>`;
+  </div>
+  <div class="box"><div class="btns" style="margin:0"><button class="btn" id="dquick">💾 儲存</button><button class="btn ghost" id="dmclose">晚上復盤 →</button></div><p class="msg dsv"></p><p class="msg" id="dqmsg"></p><p class="hint" style="margin:6px 0 0">晚上有空再回來寫復盤；平淡的日子只記牌也算數。</p></div>`;
  }
  const cardQ=k=>{const n=dCard(d,k);if(!n)return "";return `<div class="dq">${lc(n)}<div><span class="fl" style="margin:0">${q(dPos(d,k))}・${cName(n)}：對上今天哪件事？</span>
   <div class="mchips evc" data-evk="${k}">${dEvChips(k)}</div>
@@ -650,9 +658,10 @@ function dEditor(){
  const pairs=d.cards.slice(0,-1).map((c,i)=>{const nx=d.cards[i+1];return c.c&&nx.c?dIn("pr_"+i,`${cName(c.c)} ＋ ${cName(nx.c)}`,"這個組合今天在說什麼？（會收進「組合查詢」）"):""}).join("");
  return `<div class="box"><h3>${d.date===dToday()?"今天":q(d.date)}</h3>
  <label class="fl">日期<input type="date" id="ddate" value="${q(d.date)}"></label>
- <p class="hint">選好牌就會自動儲存，之後寫的每一格也會自動存。</p><p class="msg dsv"></p></div>
+ ${stepBar}
+ <p class="hint" style="margin:0">選好牌就會自動儲存，之後寫的每一格也會自動存。</p></div>
  ${morning}
- <div class="box"><h3>🌜 晚上・復盤</h3>
+ ${collapsed?`<div class="box"><h3>🌜 晚上・復盤</h3>
  <p class="dgrp">今天實際發生的事（一行一件）</p>${dIn("ev1","1.")}${dIn("ev2","2.")}${dIn("ev3","3.")}
  <p class="dgrp">日記牌</p>${cardQ("diary")}
  <p class="dgrp">今天的牌</p>${d.cards.map((_,i)=>cardQ(String(i))).join("")}
@@ -664,9 +673,8 @@ function dEditor(){
  ${dKeys(d).map(k=>{const n=dCard(d,k);return n?dIn("pm_"+k,`個人牌義：${cName(n)}（${q(dPos(d,k))}）`):""}).join("")}
  ${dIn("best","哪個聯想最有圖像依據？")}${dIn("forced","哪個聯想可能是硬套？")}${dIn("ask","還想釐清的問題")}
  </details></div>
- <div class="box"><div class="btns" style="margin:0"><button class="btn" id="dsave">儲存</button><span class="saved" id="dSaved"></span></div></div>
- <div class="box"><div class="btns" style="margin:0"><button class="btn" id="dmd">📋 複製去問 GPT</button>${saved?'<button class="btn ghost" id="ddel">刪除這天</button>':""}</div>
- <p class="msg dsv"></p><p class="msg" id="dmsg"></p><div id="dmdbox"></div></div>`;
+ <div class="box"><div class="btns" style="margin:0"><button class="btn" id="dsave">💾 儲存</button><button class="btn ghost" id="dmd">📋 複製去問 GPT</button><button class="btn ghost" data-step="am">← 早上的牌</button>${saved?'<button class="btn ghost" id="ddel">刪除這天</button>':""}</div>
+ <p class="msg dsv"></p><p class="msg" id="dmsg"></p><div id="dmdbox"></div></div>`:""}`;
 }
 function dMd(){
  const d=DD,ct=n=>n?`${n} ${cName(n)}`:"（未選）",L=[];
@@ -708,11 +716,13 @@ function dStats(){
  <p class="muted" style="margin:4px 0">正面 ${natc.p}・中性 ${natc.n}・負面 ${natc.m}</p>
  ${rep.length?`<p class="muted" style="margin:4px 0">重複出現：${rep.map(([n,v])=>cName(n)+" × "+v).join("、")}</p>`:""}</div>`;
 }
+function dTop(){const el=document.getElementById("dEd");if(el){const y=el.getBoundingClientRect().top+window.scrollY-110;if(window.scrollY>y)window.scrollTo(0,Math.max(0,y))}}
 function dDrawEd(){const el=document.getElementById("dEd");if(el)el.innerHTML=dEditor()}
 function dDrawRest(){const el=document.getElementById("dRest");if(el)el.innerHTML=dCal()+dStats()}
 function dLoad(date){if(DTIMER||DDIRTY)dFlush();DMORN=null;DSEL=date;DMONTH=date.slice(0,7);const e=DMAP[date];DD=e?dNorm(e):dBlank(date);DDIRTY=false;dDrawEd();dDrawRest()}
 function dRand(n,ex){const pool=C.map(c=>String(c[0])).filter(x=>!ex.has(x)),a=new Uint32Array(n);crypto.getRandomValues(a);const out=[];
  for(let i=0;i<n&&i<pool.length;i++){const j=i+a[i]%(pool.length-i);[pool[i],pool[j]]=[pool[j],pool[i]];out.push(pool[i])}return out}
+function dToast(t){let el=document.getElementById("dToast");if(!el){el=document.createElement("div");el.id="dToast";document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2200)}
 function dStatus(t){document.querySelectorAll("#dEd .dsv").forEach(m=>m.textContent=t)}
 function dQueue(){DDIRTY=true;clearTimeout(DTIMER);dStatus("…");DTIMER=setTimeout(dFlush,1200)}
 async function dFlush(){
@@ -723,7 +733,7 @@ async function dFlush(){
  DSAVING=true;const doc=Object.assign(JSON.parse(JSON.stringify(DD)),{updated:Date.now()});DD.updated=doc.updated;const was=!!DMAP[doc.date];let ok=false;
  try{await DSTORE.save(doc);ok=true;DMAP[doc.date]=dNorm(doc);if(!DTIMER&&!DPEND)DDIRTY=false;dDrawRest();
   if(!was&&DSEL===doc.date){const b=document.getElementById("dmd");if(b&&!document.getElementById("ddel"))b.insertAdjacentHTML("afterend",'<button class="btn ghost" id="ddel">刪除這天</button>')}
-  dStatus("已自動儲存 "+new Date().toTimeString().slice(0,5))}
+  {const tx="✓ 已儲存 "+new Date().toTimeString().slice(0,5);dStatus(tx);dToast(tx)}}
  catch(err){dStatus("自動儲存失敗，稍後會再試一次");DDIRTY=true;DTIMER=setTimeout(dFlush,5000)}
  DSAVING=false;if(DPEND){DPEND=false;dFlush()}return ok}
 // 日記裡的個人牌義、組合 → 牌義與組合分頁
@@ -749,12 +759,10 @@ function dPairHTML(x,y){const a=[];Object.values(DMAP).forEach(e=>(e.cards||[]).
   else if(t.dataset.lay){const L=DLAY[t.dataset.lay];DD.layout=t.dataset.lay;DD.cards=L.pos.map((p,i)=>({p,c:(DD.cards[i]||{}).c||""}));syncF()}
   else if(t.id==="drand"){DD.diary=dRand(1,new Set(DD.cards.map(c=>c.c).filter(Boolean)))[0];syncF()}
   else if(t.id==="frand"){const r=dRand(DD.cards.length,new Set(DD.diary?[String(DD.diary)]:[]));DD.cards.forEach((c,i)=>c.c=r[i]);syncF()}
-  else if(t.id==="dquick"){const m=document.getElementById("dqmsg");if(!dHas(DD)){m.textContent="先選今天抽到的牌再儲存喔。";return}
-   t.disabled=true;m.textContent="儲存中…";const ok=await dFlush();t.disabled=false;const m2=document.getElementById("dqmsg");if(m2)m2.textContent=ok?"牌記好了 ✨ 晚上有空再回來寫也可以。":"正在儲存，稍等一下就好。"}
-  else if(t.id==="dsave"){const s=document.getElementById("dSaved");if(!dHas(DD)){s.textContent="先選今天抽到的牌再儲存喔";return}
-   t.disabled=true;s.textContent="儲存中…";const ok=await dFlush();t.disabled=false;const s2=document.getElementById("dSaved");if(s2)s2.textContent=ok?"已儲存":"正在儲存，稍等一下"}
-  else if(t.id==="dmopen"){DMORN=true;dDrawEd()}
-  else if(t.id==="dmclose"){DMORN=false;dDrawEd()}
+  else if(t.id==="dsave"||t.id==="dquick"){if(!dHas(DD)){dStatus("先選今天抽到的牌再儲存喔");return}
+   t.disabled=true;dStatus("儲存中…");const ok=await dFlush();t.disabled=false;if(!ok)dStatus("正在儲存，稍等一下")}
+  else if(t.id==="dmopen"||t.dataset.step==="am"){DMORN=true;dDrawEd();dTop()}
+  else if(t.id==="dmclose"||t.dataset.step==="pm"){DMORN=false;dDrawEd();dTop()}
   else if(t.id==="dmd"){const txt=dMd(),mb=document.getElementById("dmdbox");let ok=false;
    try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(txt);ok=true}}catch(err){}
    document.getElementById("dmsg").textContent=ok?"已複製！貼給 GPT 討論，最後把【今日統整】貼回上面。":"沒辦法自動複製，請把下面的文字全選後複製。";
