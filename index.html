@@ -12,6 +12,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",s
 header{padding:22px 16px 8px;text-align:center}
 header h1{font-family:"Noto Serif TC",serif;font-size:22px;margin:0;letter-spacing:.06em}
 header p{margin:4px 0 0;color:var(--sub);font-size:13px}
+.upd{max-width:460px;margin:8px auto 0;text-align:left;font-size:13px}
+.upd summary{list-style:none;cursor:pointer;text-align:center;color:var(--accent);font-weight:500}
+.upd summary::-webkit-details-marker{display:none}
+.upd[open] summary .arr{display:inline-block;transform:rotate(180deg)}
+.upd .ub{margin-top:6px;background:#fffaf3;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.upd .ub b{display:block;margin-bottom:2px}.upd .ub ul{margin:4px 0 0;padding-left:18px}.upd .ub li{margin:2px 0}
+.wsrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0}
+.sigrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:#fffaf3;border:1px dashed var(--accent);border-radius:10px;padding:7px 10px;margin:4px 0 8px;font-size:14px}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);max-width:760px;margin:0 auto}
 nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 2px;border-radius:12px;font:inherit;font-size:13px;line-height:1.25;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
 nav button i{font-style:normal;font-size:17px}
@@ -327,6 +335,10 @@ input.full{width:100%;padding:9px 12px;border:1px solid var(--line);border-radiu
 <header>
 <h1>芝心聊癒｜雷諾曼牌義手冊</h1>
 <p>36 張牌義 ＋ 課堂筆記</p>
+<details class="upd"><summary>本次更新 <span class="arr">▾</span></summary><div class="ub"><b>本次更新｜工作指示牌</b><span class="muted" style="font-size:12px">更新日期：2026/12/07</span>
+<ul><li><b style="display:inline">牌陣：</b>新增「我的工作指示牌」，排牌前可查看已儲存的牌。（牌陣 → 抽牌與記錄上方）</li>
+<li><b style="display:inline">個案紀錄簿：</b>排雷諾曼時顯示我的工作指示牌，可選擇這一局要不要用。（個案簿 → 這次占卜 → 牌陣下方；也可以在個案簿的「設定」修改）</li>
+<li><b style="display:inline">占卜紀錄：</b>保留當次實際使用的工作指示牌，方便日後復盤。（復盤的每筆紀錄、個案簿的占卜紀錄）</li></ul></div></details>
 </header>
 <nav id="nav">
 <button data-v="cards" class="on"><i>🃏</i>牌義</button>
@@ -434,6 +446,7 @@ input.full{width:100%;padding:9px 12px;border:1px solid var(--line);border-radiu
 
 <section id="spread" class="view">
 <div class="box" style="background:#f6efe5"><b>雷諾曼牌陣</b>　雷諾曼不看逆位，重點是把牌連起來讀成句子。雙牌、三張、五張照講義整理，九宮格和大牌陣是通用讀法。</div>
+<div class="box" id="wsBox"></div>
 <div class="box spb"><h3>🔮 抽牌與記錄</h3><div id="spBuilder"></div></div>
 <p class="dgrp" style="margin:16px 4px 6px">📖 這個牌陣怎麼讀</p>
 
@@ -848,7 +861,7 @@ function rDrawForm(){const y=window.scrollY;document.getElementById("rvForm").in
 function rRec(r){
  const line=(k,v)=>v?`<p><b>${k}：</b>${q(v)}</p>`:"";
  return `<details class="rec" data-id="${q(r.id)}"><summary><span class="sc">${r.score||"–"}</span><span><b>${q(r.date)}｜${q(r.spread)}</b><br><span class="muted">${q([r.qtype,r.place,r.reaction].filter(Boolean).join("・"))}</span></span></summary>
- <div class="cb">${line("問題",r.question)}<div class="lrow" style="justify-content:flex-start">${(r.cards||[]).map(c=>`<div>${lc(c.c)}<span class="pl">${q(c.p)}</span></div>`).join("")}</div>
+ <div class="cb">${line("問題",r.question)}${r.sig?`<p><b>本次工作指示牌：</b>${q(r.sig+" "+cName(r.sig))}</p>`:""}<div class="lrow" style="justify-content:flex-start">${(r.cards||[]).map(c=>`<div>${lc(c.c)}<span class="pl">${q(c.p)}</span></div>`).join("")}</div>
  ${(r.helpers||[]).length?`<p><b>輔助牌：</b></p><ul style="margin:0 0 4px;padding-left:18px">${r.helpers.map(x=>`<li>補充 ${q(x.forP)} ${cName(x.forC)}：${x.cards.filter(Boolean).map(cName).join("＋")}${x.note?"｜"+q(x.note):""}</li>`).join("")}</ul>`:""}${r.trange?`<p><b>時間範圍：</b>${q(r.trange)}</p>`:""}${line("讀成一句話",r.sentence)}${line("我的解讀重點",r.reading)}${line("卡住的地方",r.stuck)}${line("下次可以改進",r.improve)}
  <label class="fl">後續回饋（準不準、客人後來怎麼說）<textarea rows="2" class="fb">${q(r.feedback)}</textarea></label>
  <div class="btns"><button class="btn ghost" data-ract="fb">儲存回饋</button><button class="btn ghost" data-ract="case">📋 複製到個案簿</button><button class="btn ghost" data-ract="del">刪除這筆</button></div><p class="msg cmsg"></p></div></details>`;
@@ -921,7 +934,7 @@ function syncNote(t){document.getElementById("syncNote").textContent=t}
    if(!s.metadata.fromCache&&!migrated){migrated=true;
     [["cardNotes",cardNotes],["comboNotes",comboNotes],["notes",notes],["method",LS.g("method","")]].forEach(([k,v])=>{
      const has=Array.isArray(v)?v.length:(typeof v==="object"?Object.keys(v).length:v);if(!(k in got)&&has){db.collection("kv").doc(k).set({v:JSON.stringify(v),ts:Date.now()});got[k]=v}})}
-   if("cardNotes" in got)cardNotes=got.cardNotes;if("comboNotes" in got)comboNotes=got.comboNotes;if("notes" in got)notes=got.notes;if("todo" in got){todo=got.todo;renderTodo()}if("cases" in got&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.case)){CASES=got.cases;renderCases()}
+   if("cardNotes" in got)cardNotes=got.cardNotes;if("comboNotes" in got)comboNotes=got.comboNotes;if("notes" in got)notes=got.notes;if("todo" in got){todo=got.todo;renderTodo()}if("worksig" in got&&typeof wsDraw==="function"&&String(got.worksig||"")!==WSIG){WSIG=String(got.worksig||"");try{localStorage.setItem("ln_worksig",JSON.stringify(WSIG))}catch(e){}if(!WSED)wsDraw();spRedraw()}if("cases" in got&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.case)){CASES=got.cases;renderCases()}
    if("method" in got&&document.activeElement.id!=="methodNote")document.getElementById("methodNote").value=got.method;
    renderGrid();renderComboList();renderNotes();
   },()=>{});
@@ -945,7 +958,7 @@ document.getElementById("todoList").addEventListener("change",e=>{const i=+e.tar
 renderTodo();
 
 function bkData(){let la=null;try{la=JSON.parse(localStorage.getItem("leno_app")||"null")}catch(e){}
- return {app:"芝心聊癒｜雷諾曼",v:1,at:new Date().toISOString(),diary:Object.values(DMAP),readings:RRECS,kv:{cardNotes,comboNotes,notes,method:document.getElementById("methodNote").value,todo,cases:CASES},quiz:la}}
+ return {app:"芝心聊癒｜雷諾曼",v:1,at:new Date().toISOString(),diary:Object.values(DMAP),readings:RRECS,kv:{cardNotes,comboNotes,notes,method:document.getElementById("methodNote").value,todo,cases:CASES,worksig:WSIG},quiz:la}}
 async function bkRestore(txt){let d;try{d=JSON.parse(txt)}catch(e){throw new Error("格式不對，請確認是完整複製的備份文字")}
  if(!d||!d.kv)throw new Error("這不是雷諾曼手冊的備份");let n=0;
  for(const e of d.diary||[]){if(e&&e.date&&!DMAP[e.date]){await DSTORE.save(e);DMAP[e.date]=dNorm(e);n++}}
@@ -954,6 +967,7 @@ async function bkRestore(txt){let d;try{d=JSON.parse(txt)}catch(e){throw new Err
  const seen=new Set(notes.map(x=>x.d+"|"+x.t+"|"+x.b));notes=notes.concat((k.notes||[]).filter(x=>!seen.has(x.d+"|"+x.t+"|"+x.b)));
  todo=[...new Set(todo.concat(k.todo||[]))];
  if(k.cases){CASES.n=Object.assign({},k.cases.n||{},CASES.n);const ids=new Set((CASES.c||[]).map(c=>c.id));CASES.c=(CASES.c||[]).concat((k.cases.c||[]).filter(c=>!ids.has(c.id)))}
+ if(k.worksig&&!WSIG){WSIG=String(k.worksig);LS.s("worksig",WSIG);wsDraw();spRedraw()}
  if(k.method&&!document.getElementById("methodNote").value){document.getElementById("methodNote").value=k.method;LS.s("method",k.method)}
  LS.s("cardNotes",cardNotes);LS.s("comboNotes",comboNotes);LS.s("notes",notes);LS.s("todo",todo);LS.s("cases",CASES);
  if(d.quiz&&!localStorage.getItem("leno_app")){try{localStorage.setItem("leno_app",JSON.stringify(d.quiz))}catch(e){}}
@@ -1037,11 +1051,33 @@ function spUsed(skip){const s=new Set();SPD.cards.forEach((c,i)=>{if(c.c&&skip!=
 function spOpts(v,skip){const u=spUsed(skip);return `<option value="">— 選牌 —</option>`+C.map(c=>{const id=String(c[0]),dis=u.has(id)&&String(v)!==id;return `<option value="${id}"${String(v)===id?" selected":""}${dis?" disabled":""}>${c[0]} ${c[1]}${dis?"（已抽）":""}</option>`}).join("")}
 function spLab(i){const d=SPD;if(d.sp==="custom")return d.cards[i].p;if(d.sp==="two")return ["A・主詞","B・形容"][i];return SPL[i]+(i===d.core?"・核心":"")}
 function spCardTxt(i){const c=SPD.cards[i];return c&&c.c?`<b>${SPL[i]} ${cName(c.c)}</b><span class="muted">（${MK[c.c]||""}）</span>`:`<b>${SPL[i]}</b><span class="muted">（未選）</span>`}
+// ===== 工作指示牌 =====
+const WS_OPT=[["14","法國學派"],["32","荷蘭學派"],["35","德國學派"]],WS_CENTER={line3:1,line5:2,nine:4};
+let WSIG=String(LS.g("worksig","")||""),WSED=false,WTMP="";
+const wsName=n=>n?n+" "+cName(n):"";
+function wsDraw(){const el=document.getElementById("wsBox");if(!el)return;const sch=n=>(WS_OPT.find(o=>o[0]===n)||[])[1]||"";
+ const tip='<p class="hint" style="margin:6px 0 0">選定後，平常沿用同一張。排牌前先確認這次是否需要用到它。</p>';
+ if(WSIG&&!WSED){el.innerHTML=`<div class="wsrow"><span>我的工作指示牌：<b>${wsName(WSIG)}</b><span class="muted">（${sch(WSIG)}）</span></span><button type="button" class="btn ghost" data-ws="edit" style="padding:4px 12px">修改</button></div>${tip}`;return}
+ el.innerHTML=`<h3>🦊 我的工作指示牌</h3>${WSIG?"":'<p class="muted" style="margin:0 0 6px">尚未設定</p>'}<div class="mchips">${WS_OPT.map(([n,sc])=>`<button type="button" class="mchip" data-wsp="${n}" aria-pressed="${WTMP===n}">${wsName(n)}（${sc}）</button>`).join("")}</div>
+ <div class="btns"><button type="button" class="btn" data-ws="save">儲存</button>${WSIG?'<button type="button" class="btn ghost" data-ws="cancel">取消</button>':""}</div><p class="msg" id="wsMsg"></p>${tip}`}
+document.getElementById("wsBox").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.wsp){WTMP=b.dataset.wsp;wsDraw();return}
+ const a=b.dataset.ws;if(a==="edit"){WSED=true;WTMP=WSIG;wsDraw()}else if(a==="cancel"){WSED=false;wsDraw()}
+ else if(a==="save"){if(!WTMP){document.getElementById("wsMsg").textContent="先點一張牌再儲存喔。";return}WSIG=WTMP;LS.s("worksig",WSIG);WSED=false;wsDraw();spRedraw()}});
+function spSigOn(){const d=SPD,w=WS_CENTER[d.sp];if(w==null||!WSIG)return;
+ d.cards.forEach((c,i)=>{if(String(c.c)===WSIG&&i!==w){c.c="";delete d.helpers[i]}});Object.keys(d.helpers).forEach(k=>{d.helpers[k]=d.helpers[k].map(x=>String(x)===WSIG?"":x)});
+ d.sig=WSIG;d.cards[w].c=WSIG;d.core=w}
+function spSigOff(){const d=SPD,w=WS_CENTER[d.sp];if(w!=null&&d.sig&&String(d.cards[w].c)===String(d.sig)){d.cards[w].c="";delete d.helpers[w]}delete d.sig}
+function spSigHtml(d){const w=WS_CENTER[d.sp];
+ if(w==null)return d.sp==="two"||d.sp==="custom"?`<div class="sigrow muted" style="border-style:dotted">${WSIG?`我的工作指示牌：${wsName(WSIG)}。`:""}雙牌組和自訂牌陣沒有固定的中央位置，這局照原本流程抽牌。</div>`:"";
+ if(d.sig)return `<div class="sigrow"><span>本次工作指示牌：<b>${wsName(d.sig)}</b>，放在正中央 ${SPL[w]}</span><button type="button" class="btn ghost" data-spa="sigoff" style="padding:4px 12px">不使用</button></div>`;
+ if(!WSIG)return `<div class="sigrow"><span>我的工作指示牌：<b>尚未設定</b><span class="muted">（在上方設定）</span></span></div>`;
+ return `<div class="sigrow"><span>我的工作指示牌：<b>${wsName(WSIG)}</b></span><button type="button" class="btn ghost" data-spa="sigon" style="padding:4px 12px">本次使用</button><span class="muted" style="font-size:12px">沒有按就照原本流程抽牌</span></div>`}
 function spDraw(){const d=SPD,el=document.getElementById("spBuilder");if(!el)return;
  const T=spTech(d),tk=T[SPT]?SPT:(Object.keys(T)[0]||""),tech=T[tk];
  let hl=new Set();if(tech){(SPS>=0&&tech.steps[SPS]?[tech.steps[SPS]]:tech.steps).forEach(st=>st.forEach(g=>g.forEach(i=>hl.add(i))))}
  const cols=d.sp==="nine"?3:Math.min(d.cards.length,d.sp==="custom"?4:5);
- const coreSel=d.sp==="line3"?`<div class="mchips" style="margin:2px 0 6px"><span class="muted" style="font-size:13px;align-self:center">核心位置：</span><button type="button" class="mchip" data-spcore="0" aria-pressed="${d.core===0}">最左邊 A</button><button type="button" class="mchip" data-spcore="1" aria-pressed="${d.core===1}">正中間 B</button></div>`:"";
+ const coreSel=d.sp==="line3"&&!d.sig?`<div class="mchips" style="margin:2px 0 6px"><span class="muted" style="font-size:13px;align-self:center">核心位置：</span><button type="button" class="mchip" data-spcore="0" aria-pressed="${d.core===0}">最左邊 A</button><button type="button" class="mchip" data-spcore="1" aria-pressed="${d.core===1}">正中間 B</button></div>`:"";
  const slot=(c,i)=>{const h=d.helpers[i];return `<div class="slot${i===d.core?" core":""}${tech&&hl.size?(hl.has(i)?" hl":" dim"):""}${SPH===i?" pick":""}" data-slot="${i}">${lc(c.c)}<span class="pl">${i===d.core?"★ ":""}${q(spLab(i))}</span>${c.c?`<span class="kw">${MK[c.c]||""}</span>`:""}${h?`<div class="hrow">${h.map(x=>lc(x,"mini")).join("")}</div><span class="hlab">輔助</span>`:""}</div>`};
  let techHtml="";
  if(tech){techHtml=`<div class="tech"><div class="mchips">${Object.entries(T).map(([k,v])=>`<button type="button" class="mchip" data-spt="${k}" aria-pressed="${k===tk}">${v.n}</button>`).join("")}</div>
@@ -1057,12 +1093,12 @@ function spDraw(){const d=SPD,el=document.getElementById("spBuilder");if(!el)ret
   <div class="btns"><button class="btn ghost" data-spa="hrand">🔮 抽兩張輔助牌</button>${d.helpers[SPH]?'<button class="btn ghost" data-spa="hdel">移除輔助牌</button>':""}</div>
   <label class="fl">輔助牌解讀<input data-sph="${SPH}" value="${q((d.hnote||{})[SPH]||"")}" placeholder="D＋E 補充說明了 ${SPL[SPH]} 什麼？"></label></div>`}
  el.innerHTML=`<div class="mchips" style="margin:4px 0 6px">${Object.entries(RSPR).map(([k,v])=>`<button type="button" class="mchip" data-spk="${k}" aria-pressed="${d.sp===k}">${v.name}</button>`).join("")}</div>
- ${coreSel}
+ ${spSigHtml(d)}${coreSel}
  <div class="fgrid"><label class="fl">問題<input data-spf="question" value="${q(d.question)}" placeholder="開放式問法"></label><label class="fl">時間範圍<input data-spf="trange" value="${q(d.trange)}" placeholder="例：三個月以內"></label></div>
  <div class="board" style="grid-template-columns:repeat(${cols},minmax(0,66px))">${d.cards.map(slot).join("")}</div>
  <p class="muted" style="font-size:12px;text-align:center;margin:0 0 6px">點牌可以加「輔助牌」</p>
  ${helpHtml}
- ${d.cards.map((c,i)=>`<div class="drow">${d.sp==="custom"?`<input class="splb" data-si="${i}" value="${q(c.p)}" style="font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fffaf3;width:70px">`:`<span>${q(spLab(i))}</span>`}<select class="spcs" data-si="${i}">${spOpts(c.c,"o"+i)}</select></div>`).join("")}
+ ${d.cards.map((c,i)=>`<div class="drow">${d.sp==="custom"?`<input class="splb" data-si="${i}" value="${q(c.p)}" style="font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fffaf3;width:70px">`:`<span>${q(spLab(i))}</span>`}${d.sig&&i===WS_CENTER[d.sp]?`<span style="flex:1;padding:6px 2px">${wsName(d.sig)}<span class="muted">（工作指示牌）</span></span>`:`<select class="spcs" data-si="${i}">${spOpts(c.c,"o"+i)}</select>`}</div>`).join("")}
  <div class="btns"><button class="btn ghost" data-spa="rand">🔮 幫我抽</button>${d.sp==="custom"?`<button class="btn ghost" data-spa="add">＋ 加一張</button>${d.cards.length>1?'<button class="btn ghost" data-spa="rm">－ 少一張</button>':""}`:""}</div>
  ${d.cards.some(c=>c.c)?techHtml:""}
  <label class="fl">讀成一句話<input data-spf="sentence" value="${q(d.sentence)}" placeholder="把牌連起來讀成的句子"></label>
@@ -1080,15 +1116,15 @@ function spDraw(){const d=SPD,el=document.getElementById("spBuilder");if(!el)ret
  document.querySelectorAll("#spread .sp-info").forEach(b=>b.hidden=b.dataset.sp!==d.sp);
 }
 function spRec(){const d=SPD,helpers=Object.entries(d.helpers).filter(([k,v])=>v.some(Boolean)&&d.cards[+k]&&d.cards[+k].c).map(([k,v])=>({for:+k,forP:spLab(+k),forC:d.cards[+k].c,cards:v,note:((d.hnote||{})[k]||"").trim()}));
- return {id:"r"+Date.now()+Math.floor(Math.random()*1e4),date:d.date||dToday(),place:(d.place||"").trim(),spread:RSPR[d.sp].name,qtype:d.qtype,question:(d.question||"").trim(),trange:(d.trange||"").trim(),core:d.core,
+ return {id:"r"+Date.now()+Math.floor(Math.random()*1e4),sig:d.sig?String(d.sig):"",date:d.date||dToday(),place:(d.place||"").trim(),spread:RSPR[d.sp].name,qtype:d.qtype,question:(d.question||"").trim(),trange:(d.trange||"").trim(),core:d.core,
     cards:d.cards.map((c,i)=>({p:spLab(i),c:c.c})),helpers,reaction:d.reaction,score:d.score?+d.score:null,sentence:(d.sentence||"").trim(),reading:(d.reading||"").trim(),stuck:(d.stuck||"").trim(),improve:(d.improve||"").trim(),feedback:"",created:Date.now()}}
 // ===== 複製到個案簿：文字給人看，最後一行 #LN 給個案簿讀 =====
 function lnCase(r){const K=Object.keys(RSPR).find(k=>RSPR[k].name===r.spread)||"custom",ID={two:"len2",line3:"len3",line5:"len5",nine:"len9"}[K]||"self";
  const nm=c=>c?c+" "+cName(c):"",cards=(r.cards||[]).map(c=>nm(c.c));
  const aux={},hn=[];(r.helpers||[]).forEach(h=>{aux[h.for]=h.cards.filter(Boolean).map(nm);hn.push(`補充 ${h.forP} ${cName(h.forC)}：${h.cards.filter(Boolean).map(cName).join("＋")}${h.note?"｜"+h.note:""}`)});
  const coreTxt=K==="line3"&&r.core===0?"核心：最左邊 A":"";
- const read=[coreTxt,r.trange?"時間範圍："+r.trange:"",r.sentence?"讀成一句話："+r.sentence:"",r.reading,hn.length?"輔助牌："+hn.join("；"):""].filter(Boolean).join("\n");
- const J={v:1,date:r.date,place:r.place||"",qtype:r.qtype||"",spread:ID,core:r.core,question:r.question||"",cards,labels:ID==="self"?(r.cards||[]).map(c=>c.p):[],aux,reading:read};
+ const read=[r.sig?"本次工作指示牌："+wsName(r.sig):"",coreTxt,r.trange?"時間範圍："+r.trange:"",r.sentence?"讀成一句話："+r.sentence:"",r.reading,hn.length?"輔助牌："+hn.join("；"):""].filter(Boolean).join("\n");
+ const J={v:1,sig:r.sig||"",date:r.date,place:r.place||"",qtype:r.qtype||"",spread:ID,core:r.core,question:r.question||"",cards,labels:ID==="self"?(r.cards||[]).map(c=>c.p):[],aux,reading:read};
  return `【雷諾曼紀錄】${r.date}｜${r.spread}\n${r.question?"問題："+r.question+"\n":""}牌：${(r.cards||[]).map(c=>c.p+" "+cName(c.c)).join("、")}\n${read?read+"\n":""}#LN${JSON.stringify(J)}`}
 async function lnCopy(t,msg){const say=x=>{if(msg)msg.textContent=x};
  try{await navigator.clipboard.writeText(t);say("已複製！到個案簿的這次占卜按「📋 貼上雷諾曼紀錄」，再貼上。");return}catch(e){}
@@ -1096,8 +1132,8 @@ async function lnCopy(t,msg){const say=x=>{if(msg)msg.textContent=x};
  if(ok){say("已複製！到個案簿的這次占卜按「📋 貼上雷諾曼紀錄」，再貼上。");return}
  if(msg){msg.innerHTML='這台裝置不讓我自動複製，請長按下面全選、複製：<textarea rows="4" style="width:100%;margin-top:6px" readonly></textarea>';const x=msg.querySelector("textarea");x.value=t;x.focus();x.select()}}
 function spRedraw(){const y=window.scrollY;spDraw();window.scrollTo(0,y)}
-function spPick(k){const P=RSPR[k].pos,old=SPD;SPD=spBlank(k);SPD.cards=P.map((p,i)=>({p,c:(old.cards[i]||{}).c||""}));["question","trange","date","place","qtype","reaction","score","sentence","reading","stuck","improve"].forEach(f=>SPD[f]=old[f]);SPT="core";SPS=-1;SPH=-1;spRedraw()}
-(function(){SPD=spBlank("two");spDraw();
+function spPick(k){const P=RSPR[k].pos,old=SPD;SPD=spBlank(k);SPD.cards=P.map((p,i)=>({p,c:(old.cards[i]||{}).c||""}));["question","trange","date","place","qtype","reaction","score","sentence","reading","stuck","improve"].forEach(f=>SPD[f]=old[f]);if(old.sig){const sg=String(old.sig);SPD.cards.forEach(c=>{if(String(c.c)===sg)c.c=""});if(WS_CENTER[k]!=null){SPD.sig=sg;SPD.cards[WS_CENTER[k]].c=sg;SPD.core=WS_CENTER[k]}}SPT="core";SPS=-1;SPH=-1;spRedraw()}
+(function(){SPD=spBlank("two");wsDraw();spDraw();
  const box=document.getElementById("spBuilder");
  box.addEventListener("change",e=>{const t=e.target;
   if(t.classList.contains("spcs")){const i=+t.dataset.si;SPD.cards[i].c=t.value;if(!t.value){delete SPD.helpers[i];if(SPH===i)SPH=-1}spRedraw()}
@@ -1112,7 +1148,9 @@ function spPick(k){const P=RSPR[k].pos,old=SPD;SPD=spBlank(k);SPD.cards=P.map((p
   if(b.dataset.spt){SPT=b.dataset.spt;SPS=-1;spRedraw();return}
   if(b.dataset.spcore!=null){SPD.core=+b.dataset.spcore;SPS=-1;spRedraw();return}
   const a=b.dataset.spa;
-  if(a==="rand"){const keep=new Set();Object.values(SPD.helpers).forEach(v=>v.forEach(x=>x&&keep.add(String(x))));const r=dRand(SPD.cards.length,keep);SPD.cards.forEach((c,i)=>c.c=r[i]);spRedraw()}
+  if(a==="rand"){const keep=new Set(),w=SPD.sig?WS_CENTER[SPD.sp]:-1;if(SPD.sig)keep.add(String(SPD.sig));Object.values(SPD.helpers).forEach(v=>v.forEach(x=>x&&keep.add(String(x))));const idx=SPD.cards.map((c,i)=>i).filter(i=>i!==w),r=dRand(idx.length,keep);idx.forEach((i,j)=>SPD.cards[i].c=r[j]);spRedraw()}
+  else if(a==="sigon"){spSigOn();SPS=-1;spRedraw()}
+  else if(a==="sigoff"){spSigOff();SPS=-1;spRedraw()}
   else if(a==="hrand"){SPD.helpers[SPH]=["",""];const r=dRand(2,spUsed());SPD.helpers[SPH]=r;spRedraw()}
   else if(a==="hdel"){delete SPD.helpers[SPH];if(SPD.hnote)delete SPD.hnote[SPH];spRedraw()}
   else if(a==="hclose"){SPH=-1;spRedraw()}
