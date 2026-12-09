@@ -653,7 +653,7 @@ const dId=d=>"d"+String(d).replace(/-/g,"");
 const q=s=>String(s==null?"":s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
 let DMAP={},DSEL=dToday(),DMONTH=DSEL.slice(0,7),DD=null,DDIRTY=false,DTIMER=null,DSAVING=false,DPEND=false,DSTORE=null,DMORN=null;
 function dBlank(date){return{date,layout:"two",diary:"",cards:DLAY.two.pos.map(p=>({p,c:""})),sentence:"",ev1:"",ev2:"",ev3:"",gpt:"",best:"",forced:"",ask:""}}
-function dNorm(e){const d=Object.assign(dBlank(e.date),JSON.parse(JSON.stringify(e)));if(!Array.isArray(d.cards)||!d.cards.length)d.cards=dBlank(e.date).cards;return d}
+function dNorm(e){const d=Object.assign(dBlank(e.date),JSON.parse(JSON.stringify(e)));if(d.ev2||d.ev3){d.ev1=[d.ev1,d.ev2,d.ev3].filter(Boolean).join("\n");d.ev2="";d.ev3=""}if(!Array.isArray(d.cards)||!d.cards.length)d.cards=dBlank(e.date).cards;return d}
 const dHas=e=>e&&(e.diary||(e.cards||[]).some(c=>c.c));
 const dKeys=d=>(d.diary?["diary"]:[]).concat(d.cards.map((_,i)=>String(i)));
 const dCard=(d,k)=>k==="diary"?d.diary:(d.cards[+k]||{}).c;
@@ -665,9 +665,10 @@ const cOpts=v=>`<option value="">— 選牌 —</option>`+C.map(c=>`<option valu
 const dIn=(k,label,ph)=>`<label class="fl">${label}<input data-d="${k}" value="${q(DD[k])}"${ph?` placeholder="${q(ph)}"`:""}></label>`;
 const dTa=(k,label,rows,ph)=>`<label class="fl">${label}<textarea rows="${rows||2}" data-d="${k}"${ph?` placeholder="${q(ph)}"`:""}>${q(DD[k])}</textarea></label>`;
 const dTrunc=t=>{t=String(t||"");return t.length>9?t.slice(0,9)+"…":t};
-function dEvChips(k){const evs=[1,2,3].filter(i=>DD["ev"+i]);
- if(!evs.length)return '<span class="hint">先在上面寫今天發生的事，這裡就能直接點</span>';
- return evs.map(i=>`<button type="button" class="mchip" data-ek="${k}" data-v="${i}" aria-pressed="${DD["e_"+k]===String(i)}">第${i}件・${q(dTrunc(DD["ev"+i]))}</button>`).join("")+`<button type="button" class="mchip" data-ek="${k}" data-v="none" aria-pressed="${DD["e_"+k]==="none"}">都沒有</button>`}
+const dEvs=d=>String(d.ev1||"").split("\n").map(x=>x.trim()).filter(Boolean);
+function dEvChips(k){const L=dEvs(DD),evs=L.map((_,i)=>i+1);
+ if(!evs.length)return '<span class="hint">上面寫了今天發生的事，這裡就能直接點（每件事換行，就會分開成好幾個選項）</span>';
+ return evs.map(i=>`<button type="button" class="mchip" data-ek="${k}" data-v="${i}" aria-pressed="${DD["e_"+k]===String(i)}">${evs.length>1?`第${i}件・`:""}${q(dTrunc(L[i-1]))}</button>`).join("")+`<button type="button" class="mchip" data-ek="${k}" data-v="none" aria-pressed="${DD["e_"+k]==="none"}">都沒有</button>`}
 function dKw(n){return n?`<span class="hint">（${C[n-1][5].join("、")}）</span>`:""}
 function dEditor(){
  const d=DD,saved=!!DMAP[d.date],full=d.cards.every(c=>c.c);
@@ -711,7 +712,7 @@ function dEditor(){
  <p class="hint" style="margin:0">選好牌就會自動儲存，之後寫的每一格也會自動存。</p></div>
  ${morning}
  ${collapsed?`<div class="box"><h3>🌜 晚上・復盤</h3>
- <p class="dgrp">今天實際發生的事（一行一件）</p>${dIn("ev1","1.")}${dIn("ev2","2.")}${dIn("ev3","3.")}
+ <p class="dgrp">今天實際發生的事</p>${dTa("ev1","",5,"今天發生了什麼，想到什麼就寫什麼。想讓下面的牌對應到某件事，就把那件事換行寫。")}
  ${d.diary?`<p class="dgrp">日記牌</p>${cardQ("diary")}`:""}
  <p class="dgrp">今天的牌</p>${d.cards.map((_,i)=>cardQ(String(i))).join("")}
  ${pairs?`<p class="dgrp">兩兩組合</p>${pairs}`:""}
@@ -731,9 +732,9 @@ function dMd(){
  d.cards.forEach(c=>L.push(`- ${c.p}：${ct(c.c)}`));
  L.push("","（一早睡醒抽的牌，針對今天一整天。雷諾曼不看逆位，重點在牌與牌的組合：左邊主詞、右邊形容。）");
  if(d.sentence)L.push("",`我讀成一句話：${d.sentence}`);
- const evs=[d.ev1,d.ev2,d.ev3].filter(Boolean);if(evs.length){L.push("","## 今天實際發生的事");evs.forEach((x,i)=>L.push(`${i+1}. ${x}`))}
+ const evs=dEvs(d);if(evs.length){L.push("","## 今天實際發生的事");evs.forEach((x,i)=>L.push(evs.length>1?`${i+1}. ${x}`:x))}
  L.push("","## 單張牌");
- dKeys(d).forEach(k=>{const n=dCard(d,k);if(!n)return;const ek=d["e_"+k],et=ek==="none"?"都沒有對上":(ek&&d["ev"+ek]?d["ev"+ek]:"");
+ dKeys(d).forEach(k=>{const n=dCard(d,k);if(!n)return;const ek=d["e_"+k],et=ek==="none"?"都沒有對上":(ek&&dEvs(d)[+ek-1]?dEvs(d)[+ek-1]:"");
   L.push("",`### ${dPos(d,k)}：${ct(n)}`,`- 我認為的意思：${d["in_"+k]||""}`,`- 今天發生了什麼：${et}${d["x_"+k]?"（"+d["x_"+k]+"）":""}`,`- 是否符合：${d["m_"+k]||""}`);
   if(d["pm_"+k])L.push(`- 我的新牌感：${d["pm_"+k]}`)});
  const pr=d.cards.slice(0,-1).map((c,i)=>d["pr_"+i]&&c.c&&d.cards[i+1].c?`- ${cName(c.c)}＋${cName(d.cards[i+1].c)}：${d["pr_"+i]}`:"").filter(Boolean);
@@ -801,7 +802,7 @@ function dPairHTML(x,y){const a=[];Object.values(DMAP).forEach(e=>(e.cards||[]).
   else if(t.classList.contains("fcs")){DD.cards[+t.dataset.fi].c=t.value;syncF()}
   else if(t.dataset.d){DD[t.dataset.d]=t.value;dQueue()}});
  box.addEventListener("input",e=>{const t=e.target;if(!t.dataset.d)return;DD[t.dataset.d]=t.value;dQueue();
-  if(/^ev[123]$/.test(t.dataset.d))document.querySelectorAll("#dEd .evc").forEach(c=>c.innerHTML=dEvChips(c.dataset.evk))});
+  if(t.dataset.d==="ev1")document.querySelectorAll("#dEd .evc").forEach(c=>c.innerHTML=dEvChips(c.dataset.evk))});
  box.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;
   if(t.dataset.m){const k=t.dataset.m;DD["m_"+k]=DD["m_"+k]===t.dataset.v?"":t.dataset.v;dQueue();t.parentNode.querySelectorAll(".mchip").forEach(b=>b.setAttribute("aria-pressed",DD["m_"+k]===b.dataset.v))}
   else if(t.dataset.ek){const k=t.dataset.ek;DD["e_"+k]=DD["e_"+k]===t.dataset.v?"":t.dataset.v;dQueue();t.parentNode.querySelectorAll(".mchip").forEach(b=>b.setAttribute("aria-pressed",DD["e_"+k]===b.dataset.v))}
